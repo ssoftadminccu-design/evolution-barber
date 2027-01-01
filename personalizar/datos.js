@@ -17,6 +17,8 @@ globalThis.datos = {
     telefono: "+595 986 732491",
     instagram: "evolution_barber_hohenau"
   },
+  // Quién hizo la web. Aparece al final de todas las páginas.
+  credito: { nombre: "Software Solutions Colonias Unidas", enlace: "https://infocolonias.com/comercio/software-solutions" },
   portada: {
     titulo: "Barbería en Obligado y Hohenau",
     texto: "El corte viene con lavado y peinado, y entre un turno y otro se hace la higiene. Elegí el local que te quede más cerca."

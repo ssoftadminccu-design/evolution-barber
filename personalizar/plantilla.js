@@ -17,9 +17,21 @@ const hora = h => h.replace(/^0/, "");
 // "Bella Vista" -> "bella-vista". Es el nombre de la carpeta de cada local.
 const ruta = l => l.ciudad.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
 // Direcciones de todas las páginas. "" es la portada.
-globalThis.paginas = d => ["", ...d.locales.map(ruta), "cursos"];
+// El español va en la raíz; los demás idiomas, en su carpeta: "en", "en/obligado".
+globalThis.paginas = d => Object.keys(idiomas).flatMap(i => ["", ...d.locales.map(ruta), "cursos"].map(p => i === "es" ? p : p ? `${i}/${p}` : i));
+
+// Traduce los textos de datos.js. "mensaje" y "dias" quedan en español: se traducen al usarlos.
+const TEXTOS = ["titulo", "descripcion", "texto", "tipo", "referencia", "boton", "p", "r", "nombre", "historia", "subtitulo", "para", "encabezado"];
+const traducir = (o, t, k) => typeof o === "string" ? (TEXTOS.includes(k) ? t(o) : o)
+  : Array.isArray(o) ? o.map(x => traducir(x, t))
+  : Object.fromEntries(Object.entries(o).map(([c, v]) => [c, ["negocio", "credito", "colores"].includes(c) ? v : traducir(v, t, c)]));
+// Textos que no están en idiomas.js, por idioma. Salen en español.
+globalThis.sinTraducir = {};
 
 const dibujarFoto = (raiz, f, carga = "lazy") => f?.archivo ? `<div class="foto"><img src="${esc(raiz + f.archivo)}" alt="${esc(f.descripcion)}" loading="${carga}" decoding="async"${f.ancho ? ` width="${esc(f.ancho)}" height="${esc(f.alto)}"` : ""}></div>` : "";
+
+const guion = x => JSON.stringify(x).replace(/</g, "\\u003c");
+const bandera = i => `<svg viewBox="0 0 30 20" aria-hidden="true">${i.bandera}</svg>`;
 
 // Íconos de Simple Icons (CC0)
 const ICONOS = {
@@ -29,7 +41,7 @@ const ICONOS = {
   tiktok: "M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"
 };
 // Enlace a otro sitio: se abre en otra pestaña y lo avisa a los lectores de pantalla.
-const afuera = (enlace, nombre, icono) => `<a href="${esc(enlace)}" target="_blank" rel="noopener"${icono ? ` class="icono" title="${esc(nombre)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icono}"/></svg><span class="saltar">${esc(nombre)}</span>` : `>${esc(nombre)}`}<span class="saltar"> (se abre en otra pestaña)</span></a>`;
+const afuera = (t, enlace, nombre, icono) => `<a href="${esc(enlace)}" target="_blank" rel="noopener"${icono ? ` class="icono" title="${esc(nombre)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icono}"/></svg><span class="saltar">${esc(nombre)}</span>` : `>${esc(nombre)}`}<span class="saltar"> ${esc(t("(se abre en otra pestaña)"))}</span></a>`;
 
 // Degradado de pelo: corto a la izquierda, largo a la derecha. Los tonos imitan el metal del logo.
 const mezcla = (a, b, t) => "#" + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, "0")).join("");
@@ -42,18 +54,29 @@ const pelo = (c, n, alto) => {
   }).join("");
 };
 
-globalThis.plantilla = (d, pagina = "") => {
-  const raiz = pagina ? "../" : "", inicio = raiz || "./", aca = d.sitio.url + (pagina && pagina + "/");
+globalThis.plantilla = (original, direccionPagina = "") => {
+  const partes = direccionPagina.split("/"), id = idiomas[partes[0]] ? partes.shift() : "es", pagina = partes[0] || "", idioma = idiomas[id];
+  // t("Reservar en {c}", { c: "Obligado" })
+  const t = (s, v = {}) => {
+    if (s && id !== "es" && !idioma.textos[s]) (sinTraducir[id] ??= new Set()).add(s);
+    return (idioma.textos?.[s] || s).replace(/\{(\w)\}/g, (m, k) => v[k] ?? m);
+  };
+  const d = id === "es" ? original : traducir(original, t);
+  const carpeta = i => i === "es" ? "" : i + "/", resto = pagina && pagina + "/";
+  // sub: a la portada de este idioma. raiz: a la carpeta docs, para fotos y demás archivos.
+  const sub = pagina ? "../" : "", raiz = (id === "es" ? "" : "../") + sub, inicio = sub || "./";
+  const base = d.sitio.url + carpeta(id), aca = base + resto;
   const local = d.locales.find(l => ruta(l) === pagina), cursos = pagina === "cursos";
   const meta = local ? local.pagina : cursos ? d.academia.pagina : d.sitio;
   const foto = (f, carga) => dibujarFoto(raiz, f, carga);
   const n = d.negocio, url = d.sitio.url, tel = n.telefono.replace(/\D/g, "");
-  const wa = t => `https://wa.me/${tel}?text=${encodeURIComponent(t)}`;
+  // En otro idioma, el mensaje lleva también el texto en español, para que lo entienda quien atiende.
+  const wa = (s, v, enEspanol = v) => `https://wa.me/${tel}?text=${encodeURIComponent(id === "es" ? t(s, v) : `${t(s, v)}\n\n(ES) ${s.replace("{c}", enEspanol?.c)}`)}`;
   const abs = f => new URL(f, url).href;
   const negocio = { "@type": "Organization", "@id": url + "#negocio", name: n.nombre, url, logo: abs("logo.png"), telephone: n.telefono, foundingDate: n.fundacion, founder: { "@type": "Person", name: "Víctor Manuel Caballero" }, ...(n.redes.length && { sameAs: n.redes.map(r => r.enlace) }) };
   const salon = l => ({
-    "@type": "HairSalon", "@id": `${url}#${ruta(l)}`, name: `${n.nombre} ${l.ciudad}`, url: `${url}${ruta(l)}/`,
-    description: `Barbería en ${l.ciudad}, Itapúa. ${l.referencia}`, image: abs(l.foto.archivo || "compartir.jpg"), telephone: n.telefono,
+    "@type": "HairSalon", "@id": `${url}#${ruta(l)}`, name: `${n.nombre} ${l.ciudad}`, url: `${base}${ruta(l)}/`,
+    description: `${t("Barbería en {c}, Itapúa.", { c: l.ciudad })} ${l.referencia}`, image: abs(l.foto.archivo || "compartir.jpg"), telephone: n.telefono,
     parentOrganization: { "@id": url + "#negocio" }, hasMap: l.mapa,
     address: { "@type": "PostalAddress", ...(l.calle && { streetAddress: l.calle }), addressLocality: l.ciudad, addressRegion: "Itapúa", addressCountry: "PY" },
     openingHoursSpecification: l.horario.flatMap(h => tramos(h.abre).map(([a, c]) => ({ "@type": "OpeningHoursSpecification", dayOfWeek: dias(h.dias).map(i => EN[i]), opens: a, closes: c }))),
@@ -63,59 +86,60 @@ globalThis.plantilla = (d, pagina = "") => {
     "@context": "https://schema.org",
     "@graph": [
       negocio,
-      { "@type": "WebSite", "@id": url + "#web", url, name: n.nombre, inLanguage: "es-PY", publisher: { "@id": url + "#negocio" } },
+      { "@type": "WebSite", "@id": url + "#web", url, name: n.nombre, inLanguage: Object.values(idiomas).map(i => i.codigo), publisher: { "@id": url + "#negocio" } },
       ...(local ? [local] : cursos ? [] : d.locales).map(salon),
       ...(cursos ? d.academia.cursos.map(c => ({ "@type": "Course", name: c.nombre, description: `${c.texto} ${c.para}`, provider: { "@id": url + "#negocio" } })) : []),
-      ...(pagina ? [{ "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Inicio", item: url }, { "@type": "ListItem", position: 2, name: local ? local.ciudad : "Cursos", item: aca }] }] : [])
+      ...(pagina ? [{ "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: t("Inicio"), item: base }, { "@type": "ListItem", position: 2, name: local ? local.ciudad : t("Cursos"), item: aca }] }] : [])
     ]
   };
   const reservar = l => l.agenda
-    ? `<a class="boton" href="${esc(l.agenda)}">Ver agenda de ${esc(l.ciudad)}</a>`
-    : `<a class="boton" href="${esc(wa(l.mensaje))}">Reservar en ${esc(l.ciudad)}</a>`;
+    ? `<a class="boton" href="${esc(l.agenda)}">${esc(t("Ver agenda de {c}", { c: l.ciudad }))}</a>`
+    : `<a class="boton" href="${esc(wa(l.mensaje))}">${esc(t("Reservar en {c}", { c: l.ciudad }))}</a>`;
   const semana = l => JSON.stringify(l.horario.flatMap(h => dias(h.dias).map(i => [i, tramos(h.abre)])));
 
-  const estado = l => `<p class="estado" data-semana='${esc(semana(l))}'>Horario habitual</p>`;
-  const mapa = l => l.mapaIncrustado ? `<iframe class="mapa" src="${esc(l.mapaIncrustado)}" title="Mapa de ${esc(n.nombre)} en ${esc(l.ciudad)}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>` : "";
+  const estado = l => `<p class="estado" data-semana='${esc(semana(l))}'>${esc(t("Horario habitual"))}</p>`;
+  const mapa = l => l.mapaIncrustado ? `<iframe class="mapa" src="${esc(l.mapaIncrustado.replace("!1ses!", `!1s${id}!`))}" title="${esc(t("Mapa de {n} en {c}", { n: n.nombre, c: l.ciudad }))}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>` : "";
   const direccion = l => `<address>${l.calle ? esc(l.calle) + "<br>" : ""}${esc(l.referencia)}</address>`;
-  const horario = l => `<table><caption class="saltar">Horario de ${esc(l.ciudad)}</caption><tbody>${l.horario.map(h => `<tr><th scope="row">${esc(h.dias)}</th><td>${tramos(h.abre).map(([a, c]) => `<span>${hora(a)} a ${hora(c)}</span>`).join("") || "Cerrado"}</td></tr>`).join("")}</tbody></table>`;
+  const horario = l => `<table><caption class="saltar">${esc(t("Horario de {c}", { c: l.ciudad }))}</caption><tbody>${l.horario.map(h => `<tr><th scope="row">${esc(t(h.dias))}</th><td>${tramos(h.abre).map(([a, c]) => `<span>${esc(t("{a} a {c}", { a: hora(a), c: hora(c) }))}</span>`).join("") || esc(t("Cerrado"))}</td></tr>`).join("")}</tbody></table>`;
   const dudas = (titulo, lista) => `<section class="banda" id="preguntas"><div class="dudas"><h2>${esc(titulo)}</h2><div>${lista.map(q => `<details><summary>${esc(q.p)}</summary><p>${esc(q.r)}</p></details>`).join("")}</div></div></section>`;
   const actual = r => r === pagina ? ' aria-current="page"' : "";
-  const whatsapp = l => l.agenda ? `<a class="enlace" href="${esc(wa(l.mensaje))}">Escribir por WhatsApp</a>` : "";
-  const entrada = (titulo, texto, extra, f) => `<section class="banda entrada"><div><div><nav class="miga" aria-label="Ubicación"><a href="${inicio}">Inicio</a> <span aria-hidden="true">/</span> <span aria-current="page">${esc(local ? local.ciudad : "Cursos")}</span></nav><h1>${esc(titulo)}</h1><p class="intro">${esc(texto)}</p>${extra}</div>${foto(f, "eager")}</div></section>`;
+  const whatsapp = l => l.agenda ? `<a class="enlace" href="${esc(wa(l.mensaje))}">${esc(t("Escribir por WhatsApp"))}</a>` : "";
+  const entrada = (titulo, texto, extra, f) => `<section class="banda entrada"><div><div><nav class="miga" aria-label="${esc(t("Ubicación"))}"><a href="${inicio}">${esc(t("Inicio"))}</a> <span aria-hidden="true">/</span> <span aria-current="page">${esc(local ? local.ciudad : t("Cursos"))}</span></nav><h1>${esc(titulo)}</h1><p class="intro">${esc(texto)}</p>${extra}</div>${foto(f, "eager")}</div></section>`;
 
   const cuerpoLocal = l => `
-${entrada(`Barbería en ${l.ciudad}`, l.pagina.texto, `${estado(l)}<div class="par">${reservar(l)}${whatsapp(l)}</div>`, l.foto)}
+${entrada(t("Barbería en {c}", { c: l.ciudad }), l.pagina.texto, `${estado(l)}<div class="par">${reservar(l)}${whatsapp(l)}</div>`, l.foto)}
 
-<section class="banda" id="horario"><div class="visita"><div><h2>Horario y cómo llegar</h2>${horario(l)}${direccion(l)}<a class="enlace" href="${esc(l.mapa)}">Abrir en Google Maps</a></div>${mapa(l)}</div></section>
+<section class="banda" id="horario"><div class="visita"><div><h2>${esc(t("Horario y cómo llegar"))}</h2>${horario(l)}${direccion(l)}<a class="enlace" href="${esc(l.mapa)}">${esc(t("Abrir en Google Maps"))}</a></div>${mapa(l)}</div></section>
 
 <section class="banda"><div class="academia${+l.pagina.destacado.foto.ancho > +l.pagina.destacado.foto.alto ? " ancha" : ""}">${foto(l.pagina.destacado.foto)}<div><h2>${esc(l.pagina.destacado.titulo)}</h2><p class="hist">${esc(l.pagina.destacado.texto)}</p><a class="boton" href="${esc(l.pagina.destacado.mensaje ? wa(l.pagina.destacado.mensaje) : l.agenda)}">${esc(l.pagina.destacado.boton)}</a></div></div></section>
 
-${dudas(`Antes de venir a ${l.ciudad}`, l.pagina.preguntas)}
+${dudas(t("Antes de venir a {c}", { c: l.ciudad }), l.pagina.preguntas)}
 
-<section class="banda"><div><h2>También en Itapúa</h2><ul class="filas">${d.locales.filter(o => o !== l).map(o => `<li><h3><a href="${raiz}${ruta(o)}/">Barbería en ${esc(o.ciudad)}</a></h3><p>${esc(o.referencia)}</p></li>`).join("")}<li><h3><a href="${raiz}cursos/">Cursos de barbería</a></h3><p>${esc(d.academia.cursos.map(c => c.nombre).join(", "))}.</p></li></ul></div></section>`;
+<section class="banda"><div><h2>${esc(t("También en Itapúa"))}</h2><ul class="filas">${d.locales.filter(o => o !== l).map(o => `<li><h3><a href="${sub}${ruta(o)}/">${esc(t("Barbería en {c}", { c: o.ciudad }))}</a></h3><p>${esc(o.referencia)}</p></li>`).join("")}<li><h3><a href="${sub}cursos/">${esc(t("Cursos de barbería"))}</a></h3><p>${esc(d.academia.cursos.map(c => c.nombre).join(", "))}.</p></li></ul></div></section>`;
 
   const cuerpoCursos = () => { const c = d.academia, p = c.pagina; return `
-${entrada(p.encabezado, p.texto, `<div class="par"><a class="boton" href="${esc(wa(c.mensaje))}">Consultar fechas y costo</a></div>`, c.fotoTaller)}
+${entrada(p.encabezado, p.texto, `<div class="par"><a class="boton" href="${esc(wa(c.mensaje))}">${esc(t("Consultar fechas y costo"))}</a></div>`, c.fotoTaller)}
 
-<section class="banda" id="lista"><div><h2>${esc(c.subtitulo)}</h2><ul class="filas">${c.cursos.map(x => `<li><h3>${esc(x.nombre)}</h3><div><p>${esc(x.texto)}</p><p>${esc(x.para)}</p><a class="enlace" href="${esc(wa(`Hola, me interesa "${x.nombre}". ¿Qué fecha, duración y costo tiene?`))}" aria-label="Consultar por ${esc(x.nombre)}">Consultar por WhatsApp</a></div></li>`).join("")}</ul></div></section>
+<section class="banda" id="lista"><div><h2>${esc(c.subtitulo)}</h2><ul class="filas">${c.cursos.map((x, i) => `<li><h3>${esc(x.nombre)}</h3><div><p>${esc(x.texto)}</p><p>${esc(x.para)}</p><a class="enlace" href="${esc(wa('Hola, me interesa "{c}". ¿Qué fecha, duración y costo tiene?', { c: x.nombre }, { c: original.academia.cursos[i].nombre }))}" aria-label="${esc(t("Consultar por WhatsApp"))}: ${esc(x.nombre)}">${esc(t("Consultar por WhatsApp"))}</a></div></li>`).join("")}</ul></div></section>
 
-<section class="banda"><div class="academia">${foto(c.foto)}<div><h2>${esc(p.formador.titulo)}</h2><p class="hist">${esc(p.formador.texto)}</p><div class="par">${d.locales.map(l => `<a class="enlace" href="${raiz}${ruta(l)}/">Local de ${esc(l.ciudad)}</a>`).join("")}</div></div></div></section>
+<section class="banda"><div class="academia">${foto(c.foto)}<div><h2>${esc(p.formador.titulo)}</h2><p class="hist">${esc(p.formador.texto)}</p><div class="par">${d.locales.map(l => `<a class="enlace" href="${sub}${ruta(l)}/">${esc(t("Local de {c}", { c: l.ciudad }))}</a>`).join("")}</div></div></div></section>
 
-${dudas("Antes de anotarte", p.preguntas)}`; };
+${dudas(t("Antes de anotarte"), p.preguntas)}`; };
 
   return `<!DOCTYPE html>
-<html lang="es-PY">
+<html lang="${idioma.codigo}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(meta.titulo)}</title>
 <meta name="description" content="${esc(meta.descripcion)}">
 <link rel="canonical" href="${esc(aca)}">
+${Object.keys(idiomas).map(i => `<link rel="alternate" hreflang="${i}" href="${esc(url + carpeta(i) + resto)}">`).join("")}<link rel="alternate" hreflang="x-default" href="${esc(url + resto)}">
 <meta name="robots" content="${/^s[ií]$/i.test(d.sitio.visibleEnGoogle.trim()) ? "index, follow, max-image-preview:large, max-snippet:-1" : "noindex"}">
 <meta name="theme-color" content="${esc(d.colores.fondo)}">
-<meta property="og:type" content="website"><meta property="og:locale" content="es_PY"><meta property="og:site_name" content="${esc(n.nombre)}">
+<meta property="og:type" content="website"><meta property="og:locale" content="${idioma.codigo.replace("-", "_")}"><meta property="og:site_name" content="${esc(n.nombre)}">
 <meta property="og:title" content="${esc(meta.titulo)}"><meta property="og:description" content="${esc(meta.descripcion)}"><meta property="og:url" content="${esc(aca)}">
-<meta property="og:image" content="${esc(abs("compartir.jpg"))}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image" content="${esc(abs(id === "es" ? "compartir.jpg" : `compartir-${id}.jpg`))}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="${raiz}icono.png" type="image/png"><link rel="apple-touch-icon" href="${raiz}logo.png">
 <link rel="preload" href="${raiz}fuentes/archivo.woff2" as="font" type="font/woff2" crossorigin>
@@ -137,6 +161,8 @@ a{color:inherit;text-underline-offset:.28em;text-decoration-thickness:1px;text-d
 .cab{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:32px;min-height:72px;padding:0 max(5vw,20px,calc((100vw - 1240px)/2));background:var(--fondo)}
 .cab>a{margin-right:auto;padding:10px 0}.logo{width:clamp(150px,14vw,190px);height:auto;mix-blend-mode:lighten}
 .cab nav{display:flex;gap:30px;font-size:16px}.cab nav a{padding:12px 0;text-decoration:none;white-space:nowrap}
+.idioma{position:relative;border:0}.idioma .saltar{left:-9999px}.idioma svg{flex:none;width:27px;height:18px;border:1px solid var(--linea)}.idioma summary{align-items:center;justify-content:flex-start;gap:8px;min-height:44px;padding:0;font-size:16px;font-weight:600;cursor:pointer}.idioma summary::after{width:8px;height:8px;background:none;margin:-4px 2px 0;border:solid var(--dorado);border-width:0 2px 2px 0;transform:rotate(45deg)}.idioma[open] summary::after{margin-top:4px;transform:rotate(225deg)}
+.idioma ul{position:absolute;right:0;top:100%;min-width:200px;padding:6px 0;background:var(--fondo);border:1px solid var(--linea)}.idioma li a{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 16px;text-decoration:none}.idioma b{min-width:26px;font-weight:600}.idioma [aria-current]{color:var(--claro)}
 .portada{position:relative;display:flex;min-height:calc(100svh - 72px);overflow:hidden}
 .dicho{position:relative;z-index:1;width:100%;max-width:1240px;margin:0 auto;padding:clamp(36px,9vh,110px) 0 0}
 .dicho>*{max-width:min(640px,54vw)}
@@ -161,43 +187,46 @@ address{font-style:normal;font-size:19px;line-height:1.5}table{width:100%;border
 .credito{grid-column:1/-1;padding-top:20px;border-top:1px solid var(--linea);font-size:16px}.pie .credito a{display:inline;color:var(--texto)}
 .fija{display:none}
 @media(max-width:820px){.cab nav{gap:22px}.academia,.dudas,.pie>div{grid-template-columns:minmax(0,1fr)}.academia .foto{width:min(240px,64%)}.entrada>div,.visita{grid-template-columns:minmax(0,1fr)}.ancha .foto{width:100%}.dicho>*{max-width:600px}.portada{min-height:min(980px,calc(100svh - 72px))}}
-@media(max-width:640px){body{padding-bottom:calc(69px + env(safe-area-inset-bottom,0px))}.cab{flex-wrap:wrap;gap:0;padding-top:6px}.cab>a{padding:6px 0}.cab nav{width:100%;justify-content:space-between;gap:12px}.cab nav a{padding:9px 0}.entrada .boton{width:100%}html{scroll-padding-top:110px}.pelo path:nth-child(even){display:none}.pelo{stroke-width:1.3}.portada .pelo{inset:auto 0 0;height:54%}.locales{grid-template-columns:minmax(0,1fr);gap:72px}.local .boton{width:100%}.filas>*{grid-template-columns:minmax(0,1fr)}.filas.precio>*{grid-template-columns:1fr auto}.fotos{grid-template-columns:minmax(0,1fr)}.fotos .foto{height:auto;aspect-ratio:4/3}.portada{min-height:calc(100svh - 168px)}.dicho{padding-top:28px}.dicho p{margin:18px 0 0}.dicho .par{display:none}
+@media(max-width:640px){body{padding-bottom:calc(69px + env(safe-area-inset-bottom,0px))}.cab{flex-wrap:wrap;gap:0;padding-top:6px}.cab>a{padding:6px 0}.cab nav{order:1;width:100%;justify-content:space-between;gap:12px}.cab nav a{padding:9px 0}.entrada .boton{width:100%}html{scroll-padding-top:110px}.pelo path:nth-child(even){display:none}.pelo{stroke-width:1.3}.portada .pelo{inset:auto 0 0;height:54%}.locales{grid-template-columns:minmax(0,1fr);gap:72px}.local .boton{width:100%}.filas>*{grid-template-columns:minmax(0,1fr)}.filas.precio>*{grid-template-columns:1fr auto}.fotos{grid-template-columns:minmax(0,1fr)}.fotos .foto{height:auto;aspect-ratio:4/3}.portada{min-height:calc(100svh - 168px)}.dicho{padding-top:28px}.dicho p{margin:18px 0 0}.dicho .par{display:none}
 .fija{position:fixed;z-index:6;inset:auto 0 0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:var(--fondo);border-top:1px solid var(--linea)}.fija .boton{padding:8px 4px;font-size:clamp(12px,3.8vw,14.5px);white-space:nowrap}}
 </style>
 <script src="${raiz}libs/gsap.min.js" defer></script><script src="${raiz}libs/ScrollTrigger.min.js" defer></script>
-<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>
+<script type="application/ld+json">${guion(ld)}</script>
 </head>
 <body>
-<a class="saltar" href="#contenido">Ir al contenido</a>
-<header class="cab"><a href="${pagina ? inicio : "#contenido"}"><img class="logo" src="${esc(raiz + d.logo.archivo)}" alt="${esc(n.nombre)}" width="${esc(d.logo.ancho)}" height="${esc(d.logo.alto)}"></a><nav aria-label="Principal">${d.locales.map(l => `<a href="${raiz}${ruta(l)}/"${actual(ruta(l))}>${esc(l.ciudad)}</a>`).join("")}<a href="${raiz}cursos/"${actual("cursos")}>Cursos</a><a href="#preguntas">Preguntas</a></nav></header>
+<a class="saltar" href="#contenido">${esc(t("Ir al contenido"))}</a>
+<header class="cab"><a href="${pagina ? inicio : "#contenido"}"><img class="logo" src="${esc(raiz + d.logo.archivo)}" alt="${esc(n.nombre)}" width="${esc(d.logo.ancho)}" height="${esc(d.logo.alto)}"></a><nav aria-label="${esc(t("Principal"))}">${d.locales.map(l => `<a href="${sub}${ruta(l)}/"${actual(ruta(l))}>${esc(l.ciudad)}</a>`).join("")}<a href="${sub}cursos/"${actual("cursos")}>${esc(t("Cursos"))}</a><a href="#preguntas">${esc(t("Preguntas"))}</a></nav><details class="idioma"><summary>${bandera(idioma)}${id.toUpperCase()}<span class="saltar"> ${esc(t("Cambiar idioma"))}</span></summary><ul>${Object.entries(idiomas).map(([i, x]) => `<li><a href="${raiz + carpeta(i) + resto || "./"}" lang="${x.codigo}" hreflang="${i}"${i === id ? ' aria-current="true"' : ""}>${bandera(x)}<b>${i.toUpperCase()}</b> ${esc(x.nombre)}</a></li>`).join("")}</ul></details></header>
 <main id="contenido">${local ? cuerpoLocal(local) : cursos ? cuerpoCursos() : `
 <section class="portada"><svg class="pelo" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">${pelo(d.colores, 240, t => 26 + 860 * t ** 2.6)}</svg><div class="dicho"><h1>${esc(d.portada.titulo)}</h1><p>${esc(d.portada.texto)}</p><div class="par">${d.locales.map((l, i) => i ? reservar(l).replace('"boton"', '"boton linea"') : reservar(l)).join("")}</div></div></section>
 
-<section class="banda" id="locales" aria-label="Locales y horarios"><div class="locales">${d.locales.map(l => `
+<section class="banda" id="locales" aria-label="${esc(t("Locales y horarios"))}"><div class="locales">${d.locales.map(l => `
 <article class="local" id="${esc(ruta(l))}">${foto(l.foto)}
 <h2>${esc(l.ciudad)}</h2><p class="tipo">${esc(l.tipo)}</p>
 ${estado(l)}
 ${direccion(l)}
 ${horario(l)}
 ${mapa(l)}
-<div class="par">${reservar(l)}<a class="enlace" href="${ruta(l)}/">Más sobre ${esc(l.ciudad)}</a></div></article>`).join("")}</div></section>
+<div class="par">${reservar(l)}<a class="enlace" href="${ruta(l)}/">${esc(t("Más sobre {c}", { c: l.ciudad }))}</a></div></article>`).join("")}</div></section>
 
 <section class="banda" id="turno"><div><h2>${esc(d.turno.titulo)}</h2><ul class="filas">${d.turno.pasos.map(p => `<li><h3>${esc(p.nombre)}</h3><p>${esc(p.texto)}</p></li>`).join("")}</ul>${d.turno.foto.archivo || d.turno.fotoLavado.archivo ? `<div class="fotos">${foto(d.turno.foto)}${foto(d.turno.fotoLavado)}</div>` : ""}</div></section>
-${d.precios.length ? `<section class="banda" id="precios"><div><h2>Precios</h2><ul class="filas precio">${d.precios.map(p => `<li><h3>${esc(p.nombre)}</h3><b>${esc(p.precio)}</b></li>`).join("")}</ul></div></section>` : ""}
-<section class="banda" id="cursos"><div><div class="academia">${foto(d.academia.foto)}<div><h2>${esc(d.academia.titulo)}</h2><p class="hist">${esc(d.academia.historia)}</p><div class="par"><a class="boton" href="cursos/">Ver los cursos</a><a class="enlace" href="${esc(wa(d.academia.mensaje))}">Consultar por WhatsApp</a></div></div></div></div></section>
+${d.precios.length ? `<section class="banda" id="precios"><div><h2>${esc(t("Precios"))}</h2><ul class="filas precio">${d.precios.map(p => `<li><h3>${esc(p.nombre)}</h3><b>${esc(p.precio)}</b></li>`).join("")}</ul></div></section>` : ""}
+<section class="banda" id="cursos"><div><div class="academia">${foto(d.academia.foto)}<div><h2>${esc(d.academia.titulo)}</h2><p class="hist">${esc(d.academia.historia)}</p><div class="par"><a class="boton" href="cursos/">${esc(t("Ver los cursos"))}</a><a class="enlace" href="${esc(wa(d.academia.mensaje))}">${esc(t("Consultar por WhatsApp"))}</a></div></div></div></div></section>
 
 ${dudas(d.preguntas.titulo, d.preguntas.lista)}`}
 </main>
 <div class="corte"><svg class="pelo" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">${pelo(d.colores, 240, () => 620)}</svg></div>
-<footer class="banda pie"><div><div><img class="logo" src="${esc(raiz + d.logo.archivo)}" alt="${esc(n.nombre)}" width="${esc(d.logo.ancho)}" height="${esc(d.logo.alto)}" loading="lazy"><a href="tel:+${tel}">${esc(n.telefono)}</a><ul class="redes" aria-label="Redes sociales">${[{ nombre: "WhatsApp", enlace: `https://wa.me/${tel}` }, ...n.redes].map(r => `<li>${afuera(r.enlace, r.nombre, ICONOS[r.nombre.toLowerCase()])}</li>`).join("")}</ul></div>${d.locales.map(l => `<div><h2><a href="${raiz}${ruta(l)}/">${esc(l.ciudad)}</a></h2><p>${l.calle ? esc(l.calle) + ". " : ""}${esc(l.referencia)}</p><a href="${esc(l.mapa)}">Ver en el mapa</a></div>`).join("")}<p class="credito">Desarrollado por ${afuera(d.credito.enlace, d.credito.nombre)}</p></div></footer>
-<div class="fija">${local ? `${reservar(local)}<a class="boton linea" href="${esc(local.mapa)}">Cómo llegar</a>` : cursos ? `<a class="boton" href="${esc(wa(d.academia.mensaje))}">Consultar fechas y costo</a>` : d.locales.map((l, i) => `<a class="boton${i ? " linea" : ""}" href="${esc(l.agenda || wa(l.mensaje))}">Reservar en ${esc(l.ciudad)}</a>`).join("")}</div>
+<footer class="banda pie"><div><div><img class="logo" src="${esc(raiz + d.logo.archivo)}" alt="${esc(n.nombre)}" width="${esc(d.logo.ancho)}" height="${esc(d.logo.alto)}" loading="lazy"><a href="tel:+${tel}">${esc(n.telefono)}</a><ul class="redes" aria-label="${esc(t("Redes sociales"))}">${[{ nombre: "WhatsApp", enlace: `https://wa.me/${tel}` }, ...n.redes].map(r => `<li>${afuera(t, r.enlace, r.nombre, ICONOS[r.nombre.toLowerCase()])}</li>`).join("")}</ul></div>${d.locales.map(l => `<div><h2><a href="${sub}${ruta(l)}/">${esc(l.ciudad)}</a></h2><p>${l.calle ? esc(l.calle) + ". " : ""}${esc(l.referencia)}</p><a href="${esc(l.mapa)}">${esc(t("Ver en el mapa"))}</a></div>`).join("")}<p class="credito">${esc(t("Desarrollado por"))} ${afuera(t, d.credito.enlace, d.credito.nombre)}</p></div></footer>
+<div class="fija">${local ? `${reservar(local)}<a class="boton linea" href="${esc(local.mapa)}">${esc(t("Cómo llegar"))}</a>` : cursos ? `<a class="boton" href="${esc(wa(d.academia.mensaje))}">${esc(t("Consultar fechas y costo"))}</a>` : d.locales.map((l, i) => `<a class="boton${i ? " linea" : ""}" href="${esc(l.agenda || wa(l.mensaje))}">${esc(t("Reservar en {c}", { c: l.ciudad }))}</a>`).join("")}</div>
 <script>
 {
 // Paraguay usa UTC-3 todo el año
-const a=new Date(Date.now()-108e5),dia=a.getUTCDay(),min=a.getUTCHours()*60+a.getUTCMinutes(),m=h=>{const[x,y]=h.split(":");return x*60+ +y},c=h=>h.replace(/^0/,""),D=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
+const a=new Date(Date.now()-108e5),dia=a.getUTCDay(),min=a.getUTCHours()*60+a.getUTCMinutes(),m=h=>{const[x,y]=h.split(":");return x*60+ +y},c=h=>h.replace(/^0/,""),D=${guion(DIAS.map(x => t(x)))},T=${guion([t("Abierto hasta las {h}, salvo feriados"), t("Cerrado. Abre hoy a las {h}"), t("Cerrado. Abre mañana a las {h}"), t("Cerrado. Abre el {d} a las {h}")])};
 for(const e of document.querySelectorAll("[data-semana]")){const s=Object.fromEntries(JSON.parse(e.dataset.semana)),t=(s[dia]||[]).find(([x,y])=>min>=m(x)&&min<m(y));
-if(t){e.textContent="Abierto hasta las "+c(t[1])+", salvo feriados";e.classList.add("si");continue}
-for(let i=0;i<8;i++){const p=(s[(dia+i)%7]||[]).find(([x])=>i||m(x)>min);if(p){e.textContent="Cerrado. Abre "+(i?i===1?"mañana":"el "+D[(dia+i)%7]:"hoy")+" a las "+c(p[0]);break}}}
+if(t){e.textContent=T[0].replace("{h}",c(t[1]));e.classList.add("si");continue}
+for(let i=0;i<8;i++){const p=(s[(dia+i)%7]||[]).find(([x])=>i||m(x)>min);if(p){e.textContent=T[Math.min(i,2)+1].replace("{d}",D[(dia+i)%7]).replace("{h}",c(p[0]));break}}}
+const idioma=document.querySelector(".idioma");
+addEventListener("click",e=>{if(!idioma.contains(e.target))idioma.open=false});
+idioma.addEventListener("keydown",e=>{if(e.key==="Escape"&&idioma.open){idioma.open=false;idioma.firstElementChild.focus()}});
 }
 // Animaciones. Nada queda oculto si GSAP no carga o si se pidió menos movimiento.
 addEventListener("DOMContentLoaded",()=>{

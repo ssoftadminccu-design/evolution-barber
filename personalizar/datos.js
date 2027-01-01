@@ -15,7 +15,10 @@ globalThis.datos = {
     nombre: "Evolution Barber",
     fundacion: "2020",
     telefono: "+595 986 732491",
-    instagram: "evolution_barber_hohenau"
+    // Se muestran en el pie, en este orden, después de WhatsApp. Hay ícono para Instagram, Facebook y TikTok; otra red sale solo con su nombre.
+    redes: [
+      { nombre: "Instagram", enlace: "https://www.instagram.com/evolution_barber_hohenau/" }
+    ]
   },
   // Quién hizo la web. Aparece al final de todas las páginas.
   credito: { nombre: "Software Solutions Colonias Unidas", enlace: "https://infocolonias.com/comercio/software-solutions" },

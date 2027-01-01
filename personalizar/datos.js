@@ -34,7 +34,7 @@ globalThis.datos = {
         { dias: "Jueves a sábado", abre: "09:00-12:00, 14:00-19:30" },
         { dias: "Domingo", abre: "" }
       ],
-      foto: { archivo: "fotos/obligado.webp", ancho: "1080", alto: "810", descripcion: "Fachada con el cartel de Evolution Barber" }
+      foto: { archivo: "fotos/obligado-fachada.webp", ancho: "1080", alto: "810", descripcion: "Fachada de Evolution Barber en Obligado, con el cartel y el poste de barbero" }
     },
     {
       ciudad: "Hohenau", tipo: "Sucursal", calle: "Avda. Osvaldo Tischler / Carlos A. López",
@@ -48,7 +48,7 @@ globalThis.datos = {
         { dias: "Lunes a sábado", abre: "08:30-19:00" },
         { dias: "Domingo", abre: "" }
       ],
-      foto: { archivo: "fotos/obligado.webp", ancho: "1080", alto: "810", descripcion: "Fachada con el cartel de Evolution Barber" }
+      foto: { archivo: "fotos/hohenau-fachada.webp", ancho: "1080", alto: "810", descripcion: "Fachada con el cartel de Evolution Barber" }
     }
   ],
   turno: {

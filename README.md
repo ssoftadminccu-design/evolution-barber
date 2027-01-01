@@ -1,6 +1,7 @@
 # Evolution Barber: web modelo
 
 - `docs/`: la web publicada. HTML, CSS y JavaScript, sin servidor ni base de datos.
+- Páginas: portada, una por local (`docs/obligado/`, `docs/hohenau/`) y `docs/cursos/`. Las crea `generar.mjs`; los textos propios de cada una están en `pagina`, dentro de `datos.js`.
 - `personalizar/editor.html`: doble clic para cambiar colores, textos, horarios, precios y fotos viendo el resultado. No se sube al hosting.
 - `personalizar/datos.js`: los mismos datos, para editar a mano. Después: `node generar.mjs`.
 
@@ -17,6 +18,7 @@
 5. Con Node, `node generar.mjs` también rehace `robots.txt` y `sitemap.xml`. Sin Node, cambiar a mano el dominio en esos dos archivos.
 
 ## Al publicar
+- La web está oculta de los buscadores (`noindex`) mientras sea una propuesta. Al pasar al hosting definitivo, poner `visibleEnGoogle: "si"` en `datos.js`, cambiar `sitio.url` y volver a generar. No bloquearla en `robots.txt`: los buscadores tienen que poder leer el `noindex`.
 - `robots.txt` solo funciona en la raíz del dominio (`dominio.com/robots.txt`), no en una subcarpeta.
 - Dar de alta el sitio en Google Search Console y en Bing Webmaster Tools, y enviar el sitemap.
 - Crear o completar el Perfil de Empresa en Google de cada local, con el mismo nombre, teléfono y horario que la web.

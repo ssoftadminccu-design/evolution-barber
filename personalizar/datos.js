@@ -24,7 +24,7 @@ globalThis.datos = {
   locales: [
     {
       ciudad: "Obligado", tipo: "Casa central", calle: "",
-      referencia: "A metros de Ueno Bank, cerca del Sanatorio Alemán.",
+      referencia: "A metros del supermercado Colonias Unidas, cerca del Sanatorio Alemán.",
       agenda: "",
       mensaje: "Hola, quiero agendar un corte en la casa central de Obligado. ¿Qué horarios tienen?",
       mapa: "https://maps.app.goo.gl/9muHyc9ovQHWrVVK7",
@@ -38,7 +38,7 @@ globalThis.datos = {
       // Página propia del local: /obligado/
       pagina: {
         titulo: "Barbería en Obligado, Itapúa | Evolution Barber",
-        descripcion: "Casa central de Evolution Barber en Obligado, a metros de Ueno Bank. Horario de cada día, mapa y turnos por WhatsApp. Los viernes atiende Víctor Caballero.",
+        descripcion: "Casa central de Evolution Barber en Obligado, a metros del supermercado Colonias Unidas. Horario, mapa y turnos por WhatsApp. Los viernes atiende Víctor Caballero.",
         texto: "La casa central de Evolution Barber. El turno se pide por WhatsApp y el corte ya incluye lavado y peinado.",
         destacado: {
           titulo: "Los viernes atiende Víctor",
@@ -48,7 +48,7 @@ globalThis.datos = {
           foto: { archivo: "fotos/victor-caballero.webp", ancho: "223", alto: "425", descripcion: "Víctor Caballero, propietario de Evolution Barber" }
         },
         preguntas: [
-          { p: "¿Cómo reconozco el local?", r: "Está a metros de Ueno Bank y cerca del Sanatorio Alemán. En el frente vas a ver el cartel negro de Evolution Barber y el poste de barbero a la izquierda de la vidriera." },
+          { p: "¿Cómo reconozco el local?", r: "Está a metros del supermercado Colonias Unidas y cerca del Sanatorio Alemán. En el frente vas a ver el cartel negro de Evolution Barber y el poste de barbero a la izquierda de la vidriera." },
           { p: "¿Cierran al mediodía?", r: "Sí. De lunes a sábado el local de Obligado cierra de 12:00 a 14:00." },
           { p: "¿A qué hora abren a la mañana?", r: "De lunes a miércoles, a las 8:00. De jueves a sábado, a las 9:00." },
           { p: "¿Puedo reservar online en Obligado?", r: "No, la agenda online es solo de Hohenau. En Obligado escribís por WhatsApp al +595 986 732491 y te confirman el horario." }
@@ -133,7 +133,7 @@ globalThis.datos = {
   preguntas: {
     titulo: "Antes de venir",
     lista: [
-      { p: "¿Dónde queda Evolution Barber?", r: "Hay dos locales en Itapúa, Paraguay. La casa central está en Obligado, a metros de Ueno Bank y cerca del Sanatorio Alemán. La sucursal está en el centro de Hohenau, sobre Avda. Osvaldo Tischler / Carlos A. López, frente a Cheers y al lado del Instituto Marga." },
+      { p: "¿Dónde queda Evolution Barber?", r: "Hay dos locales en Itapúa, Paraguay. La casa central está en Obligado, a metros del supermercado Colonias Unidas y cerca del Sanatorio Alemán. La sucursal está en el centro de Hohenau, sobre Avda. Osvaldo Tischler / Carlos A. López, frente a Cheers y al lado del Instituto Marga." },
       { p: "¿Cómo reservo en Obligado?", r: "Por WhatsApp, al +595 986 732491. Escribís, te confirman el horario y queda agendado. Los viernes atiende Víctor Caballero, también con turno por mensaje." },
       { p: "¿Cómo reservo en Hohenau?", r: "Con la agenda online de la sucursal o por WhatsApp. La agenda online es solo para Hohenau." },
       { p: "¿Cuánto cuesta el corte?", r: "Consultá el precio por WhatsApp al reservar. El lavado y el peinado están incluidos." },

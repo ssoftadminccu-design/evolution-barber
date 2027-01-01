@@ -1,0 +1,5 @@
+# Buscadores y asistentes de IA (OAI-SearchBot, PerplexityBot, Googlebot, etc.) pueden leer todo el sitio.
+User-agent: *
+Allow: /
+
+Sitemap: https://ssoftadminccu-design.github.io/evolution-barber/sitemap.xml

@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>Personalizar la web</title>
+<style>*{box-sizing:border-box}body{margin:0;height:100vh;display:grid;grid-template-columns:400px 1fr;font:15px/1.45 system-ui;color:#0e1a2b}form{overflow:auto;padding:16px}iframe{width:100%;height:100%;border:0;border-left:1px solid #bbb}details{border-top:1px solid #ccc;padding:8px 0 8px 10px}summary{cursor:pointer;font-weight:600;padding:6px 0}label{display:block;margin:10px 0}textarea,input{width:100%;font:inherit;padding:8px;border:1px solid #889;border-radius:4px}textarea{field-sizing:content;min-height:40px}input[type=color]{height:42px;padding:3px}button{font:inherit;min-height:40px;padding:6px 12px;margin:4px 4px 4px 0;cursor:pointer}.g{position:sticky;top:-16px;background:#fff;padding:12px 0;z-index:1}.g button{background:#0a57a8;color:#fff;border:0;border-radius:4px}#error{color:#b00020}@media(max-width:800px){body{display:block;height:auto}iframe{height:80vh}}</style></head>
+<body><form onsubmit="return false"><div class="g"><button id="b1">Descargar index.html</button><button id="b2">Descargar datos.js</button><div id="error" role="alert"></div></div><p>Los cambios se ven al lado. Al terminar, descargá los dos archivos: <b>index.html</b> va en la carpeta <b>docs</b> y <b>datos.js</b> en <b>personalizar</b>. Las fotos se copian en <b>docs/fotos</b> y acá se escribe su nombre, por ejemplo <b>fotos/obligado.jpg</b>.</p><div id="campos"></div></form><iframe id="v" title="Vista previa"></iframe>
+<script src="datos.js"></script><script src="plantilla.js"></script><script>
+const $=i=>document.getElementById(i);let t;
+const VACIO={precios:{nombre:"Nombre del servicio",precio:"Gs. 00.000"}};
+function campo(o,k,nombre){const l=document.createElement("label");l.append(nombre);const c=/^#[0-9a-f]{6}$/i.test(o[k]),e=document.createElement(c?"input":"textarea");if(c)e.type="color";e.value=o[k];e.oninput=()=>{o[k]=e.value;clearTimeout(t);t=setTimeout(ver,300)};l.append(e);return l}
+function grupo(o,clave){const f=document.createDocumentFragment();
+for(const k of Object.keys(o)){const v=o[k];if(typeof v!=="object"){f.append(campo(o,k,Array.isArray(o)?+k+1:k));continue}
+const d=document.createElement("details"),s=document.createElement("summary");s.textContent=Array.isArray(o)?(v.ciudad||v.nombre||v.p||v.dias||+k+1):k;d.append(s,grupo(v,k));
+if(Array.isArray(o)){const q=document.createElement("button");q.type="button";q.textContent="Quitar";q.onclick=()=>{o.splice(k,1);armar()};d.append(q)}
+if(Array.isArray(v)){const m=document.createElement("button");m.type="button";m.textContent="Agregar";m.onclick=()=>{v.push(structuredClone(v.at(-1)||VACIO[k]||{nombre:"",texto:""}));armar()};d.append(m)}
+f.append(d)}return f}
+function armar(){$("campos").replaceChildren(grupo(datos));ver()}
+function ver(){try{const h=plantilla(datos),y=$("v").contentWindow?.scrollY||0;$("v").onload=()=>$("v").contentWindow.scrollTo({top:y,behavior:"instant"});$("v").srcdoc=h.replace("<head>",'<head><base href="'+new URL("../docs/",location.href)+'">').replace(/href="#/g,'href="about:srcdoc#');$("error").textContent=""}catch(e){$("error").textContent=e.message}}
+function bajar(n,x){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([x],{type:"text/plain"}));a.download=n;a.click()}
+$("b1").onclick=()=>{try{bajar("index.html",plantilla(datos))}catch(e){$("error").textContent=e.message}};$("b2").onclick=()=>bajar("datos.js","globalThis.datos = "+JSON.stringify(datos,null,2)+";\n");armar();
+</script></body></html>

@@ -27,7 +27,8 @@ globalThis.datos = {
       nota: "Los viernes atiende Víctor Caballero en persona. Su turno se pide por mensaje.",
       agenda: "",
       mensaje: "Hola, quiero agendar un corte en la casa central de Obligado. ¿Qué horarios tienen?",
-      mapa: "https://www.google.com/maps/search/?api=1&query=Evolution+Barber+Obligado",
+      mapa: "https://maps.app.goo.gl/9muHyc9ovQHWrVVK7",
+      mapaIncrustado: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1800!2d-55.632533!3d-27.059861!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x9457fb1399494949%3A0xdc5a2483e4cab8e0!2sEvolution%20Barber!5e0!3m2!1ses!2spy", // Google Maps > Compartir > Insertar un mapa > lo que va en src
       horario: [
         { dias: "Lunes a miércoles", abre: "08:00-12:00, 14:00-19:30" },
         { dias: "Jueves a sábado", abre: "09:00-12:00, 14:00-19:30" },
@@ -41,7 +42,8 @@ globalThis.datos = {
       nota: "Abierta a fines de 2025. Es el local que tiene agenda online: ves los horarios libres y elegís.",
       agenda: "https://evolutionbarber.site.agendit.com.py",
       mensaje: "Hola, quiero agendar un corte en la sucursal de Hohenau. ¿Qué horarios tienen?",
-      mapa: "https://www.google.com/maps/search/?api=1&query=Evolution+Barber+Hohenau",
+      mapa: "https://maps.app.goo.gl/YGMDxagG9oXrmozX6",
+      mapaIncrustado: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1800!2d-55.6452065!3d-27.0723588!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x9457fb004dfe45c5%3A0x6af6b52120a10341!2sEvolution%20Barber%20Hohenau!5e0!3m2!1ses!2spy", // Google Maps > Compartir > Insertar un mapa > lo que va en src
       horario: [
         { dias: "Lunes a sábado", abre: "08:30-19:00" },
         { dias: "Domingo", abre: "" }

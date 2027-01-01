@@ -96,9 +96,9 @@ h1{font-size:clamp(42px,5.6vw,84px)}.dicho p{margin:26px 0 34px;color:var(--suav
 .foto{overflow:hidden}.foto img{width:100%;height:100%;object-fit:cover${d.fotos.estilo === "color" ? "" : ";filter:grayscale(1) contrast(1.08)"}}
 .locales{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(40px,7vw,112px)}
 .local{display:flex;flex-direction:column}.local .foto{aspect-ratio:4/3;margin-bottom:32px}
-.tipo,.local .nota{color:var(--suave)}.estado{min-height:1.6em;margin:14px 0 22px}.estado::before{content:"";display:inline-block;width:.55em;height:.55em;margin-right:.6em;border-radius:50%;border:1px solid var(--suave)}.estado.si::before{background:var(--dorado);border-color:var(--dorado)}
+.tipo,.local .nota{color:var(--suave)}.local .nota{margin-bottom:30px}.estado{min-height:1.6em;margin:14px 0 22px}.estado::before{content:"";display:inline-block;width:.55em;height:.55em;margin-right:.6em;border-radius:50%;border:1px solid var(--suave)}.estado.si::before{background:var(--dorado);border-color:var(--dorado)}
 address{font-style:normal;font-size:19px;line-height:1.5}table{width:100%;border-collapse:collapse;margin:26px 0;font-variant-numeric:tabular-nums}th,td{padding:14px 0;border-top:1px solid var(--linea);text-align:left;vertical-align:top;font-weight:400}th{color:var(--suave)}td{text-align:right}td span{display:block}
-.local .par{margin-top:auto;padding-top:30px;align-items:center;column-gap:26px}.enlace{display:inline-flex;align-items:center;min-height:44px}
+.local .par{margin-top:auto;padding-top:30px;align-items:center;column-gap:26px}.mapa{width:100%;aspect-ratio:4/3;margin-top:auto;border:0;filter:grayscale(1)}.local .mapa+.par{margin-top:0}.enlace{display:inline-flex;align-items:center;min-height:44px}
 .filas{margin-top:clamp(36px,5vw,64px)}.filas>*{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:8px 32px;padding:26px 0;border-top:1px solid var(--linea)}.filas p,.filas dd{color:var(--suave);max-width:36em}.filas b{font-weight:500;text-align:right}
 .fotos{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(12px,2vw,32px);margin-top:clamp(20px,3vw,40px)}.fotos .foto{height:clamp(220px,38vw,500px)}
 .academia{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px 32px;align-items:end}.academia .foto{width:min(300px,100%);aspect-ratio:223/300}.academia .foto img{object-position:top}.hist{margin:26px 0 34px;max-width:34em;color:var(--suave);font-size:19px}
@@ -127,7 +127,8 @@ address{font-style:normal;font-size:19px;line-height:1.5}table{width:100%;border
 <address>${l.calle ? esc(l.calle) + "<br>" : ""}${esc(l.referencia)}</address>
 <table><caption class="saltar">Horario de ${esc(l.ciudad)}</caption><tbody>${l.horario.map(h => `<tr><th scope="row">${esc(h.dias)}</th><td>${tramos(h.abre).map(([a, c]) => `<span>${hora(a)} a ${hora(c)}</span>`).join("") || "Cerrado"}</td></tr>`).join("")}</tbody></table>
 <p class="nota">${esc(l.nota)}</p>
-<div class="par">${reservar(l)}${l.agenda ? `<a class="enlace" href="${esc(wa(l.mensaje))}">Escribir por WhatsApp</a>` : ""}<a class="enlace" href="${esc(l.mapa)}">Cómo llegar</a></div></article>`).join("")}</div></section>
+${l.mapaIncrustado ? `<iframe class="mapa" src="${esc(l.mapaIncrustado)}" title="Mapa de ${esc(n.nombre)} en ${esc(l.ciudad)}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+` : ""}<div class="par">${reservar(l)}${l.agenda ? `<a class="enlace" href="${esc(wa(l.mensaje))}">Escribir por WhatsApp</a>` : ""}<a class="enlace" href="${esc(l.mapa)}">Cómo llegar</a></div></article>`).join("")}</div></section>
 
 <section class="banda" id="turno"><div><h2>${esc(d.turno.titulo)}</h2><ul class="filas">${d.turno.pasos.map(p => `<li><h3>${esc(p.nombre)}</h3><p>${esc(p.texto)}</p></li>`).join("")}</ul>${d.turno.foto.archivo || d.turno.fotoLavado.archivo ? `<div class="fotos">${foto(d.turno.foto)}${foto(d.turno.fotoLavado)}</div>` : ""}</div></section>
 ${d.precios.length ? `<section class="banda" id="precios"><div><h2>Precios</h2><ul class="filas precio">${d.precios.map(p => `<li><h3>${esc(p.nombre)}</h3><b>${esc(p.precio)}</b></li>`).join("")}</ul></div></section>` : ""}
